@@ -7,7 +7,7 @@ const Home: NextPage = () => {
 
     // humps camelizes account_id → accountId (lowercase d)
     // fall back to accountID in case Chatwoot sends it pre-camelized
-    const conv = payload.data?.conversation as Record<string, unknown> | undefined
+    const conv = (payload as unknown as Record<string, unknown>)?.conversation as Record<string, unknown> | undefined
     const rawId = conv?.accountId ?? conv?.accountID ?? conv?.account_id
     const accountId = rawId ? String(rawId) : undefined
 
