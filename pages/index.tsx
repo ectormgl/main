@@ -5,14 +5,18 @@ import useChatwoot from '../hooks/useChatwoot'
 const Home: NextPage = () => {
     const [loaded, payload] = useChatwoot()
 
-    const accountId = payload.data?.conversation?.accountID
-        ? String(payload.data.conversation.accountID)
-        : undefined
+    // humps camelizes account_id → accountId (lowercase d)
+    // fall back to accountID in case Chatwoot sends it pre-camelized
+    const conv = payload.data?.conversation as Record<string, unknown> | undefined
+    const rawId = conv?.accountId ?? conv?.accountID ?? conv?.account_id
+    const accountId = rawId ? String(rawId) : undefined
+
+    console.log("[index] loaded:", loaded, "| accountId resolved:", !!accountId, "| conv present:", !!conv)
 
     if (!loaded || !accountId) {
         return (
             <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', color: '#9ca3af' }}>
-        Carregando...
+                Carregando...
             </div>
         )
     }
