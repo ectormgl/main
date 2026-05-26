@@ -1,11 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     reactStrictMode: true,
-    swcMinify: true,
     images: {
-        domains: ["placeimg.com"],
+        remotePatterns: [
+            { protocol: 'https', hostname: 'placeimg.com' },
+        ],
     },
 };
 
-// eslint-disable-next-line no-undef
+ 
 module.exports = nextConfig;

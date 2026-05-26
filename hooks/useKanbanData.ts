@@ -1,51 +1,62 @@
 import { useState, useEffect, useCallback } from 'react'
 
 export interface KanbanConversation {
-    id: number
-    created_at: number
-    labels?: string[]
-    custom_attributes?: Record<string, unknown>
-    meta?: {
-        sender?: {
-            name?: string
-            phone_number?: string
-            email?: string
-            thumbnail?: string
-        }
-        assignee?: { name?: string; thumbnail?: string }
-        channel?: string
+  id: number
+  created_at: number
+  labels?: string[]
+  custom_attributes?: Record<string, unknown>
+  meta?: {
+    sender?: {
+      name?: string
+      phone_number?: string
+      email?: string
+      thumbnail?: string
     }
+    assignee?: { name?: string; thumbnail?: string }
+    channel?: string
+  }
 }
 
 export interface KanbanColumn {
-    label: string
-    conversations: KanbanConversation[]
+  label: string
+  title: string
+  color: string
+  conversations: KanbanConversation[]
 }
 
-export function useKanbanData(sharedSecret: string | undefined) {
+export function useKanbanData(accountId: string | undefined) {
     const [columns, setColumns] = useState<KanbanColumn[]>([])
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [notConfigured, setNotConfigured] = useState(false)
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
     const fetchData = useCallback(async () => {
-        if (!sharedSecret) return
+        if (!accountId) return
         setLoading(true)
         setError(null)
         try {
             const res = await window.fetch('/api/conversations', {
-                headers: { 'x-dashboard-secret': sharedSecret },
+                headers: { 'x-account-id': accountId },
             })
+            if (res.status === 404) {
+                const json = await res.json()
+                if (json.error === 'not_configured') {
+                    setNotConfigured(true)
+                    return
+                }
+            }
             if (!res.ok) throw new Error(`HTTP ${res.status}`)
             const json = await res.json()
-            setColumns(json.data)
+            setColumns(json.columns)
+            setNotConfigured(false)
             setLastUpdated(new Date())
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Unknown error')
         } finally {
             setLoading(false)
         }
-    }, [sharedSecret])
+    }, [accountId])
 
     useEffect(() => {
         fetchData()
@@ -74,5 +85,5 @@ export function useKanbanData(sharedSecret: string | undefined) {
         }))
     }, [])
 
-    return { columns, loading, error, lastUpdated, refresh: fetchData, moveConversation }
+    return { columns, loading, error, notConfigured, lastUpdated, refresh: fetchData, moveConversation }
 }
